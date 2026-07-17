@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PEPTIX — Peptide Information Hub</title>
+<meta name="description" content="Clear, current, educational information on peptides — what they are, how research classifies them, and where to learn more.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#0E1A1A;
+    --panel:#132625;
+    --panel-2:#0F201F;
+    --accent:#4CE0B3;
+    --accent-dim:#2C8A6E;
+    --amber:#E8A33D;
+    --paper:#EDEAE0;
+    --muted:#8FA8A3;
+    --line: rgba(237,234,224,0.12);
+    --radius: 2px;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html{scroll-behavior:smooth;}
+  body{
+    background:var(--ink);
+    color:var(--paper);
+    font-family:'IBM Plex Sans', sans-serif;
+    line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3{
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:600;
+    letter-spacing:-0.01em;
+  }
+  .mono{
+    font-family:'IBM Plex Mono', monospace;
+  }
+  a{color:inherit;}
+  .wrap{
+    max-width:1080px;
+    margin:0 auto;
+    padding:0 32px;
+  }
+  @media (max-width:640px){
+    .wrap{padding:0 20px;}
+  }
+
+  /* ===== Chain motif (signature element) ===== */
+  .chain-divider{
+    display:flex;
+    align-items:center;
+    gap:0;
+    width:100%;
+    overflow-x:auto;
+    padding:28px 0;
+    scrollbar-width:none;
+  }
+  .chain-divider::-webkit-scrollbar{display:none;}
+  .residue{
+    flex:0 0 auto;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:6px;
+  }
+  .residue .node{
+    width:34px; height:34px;
+    border-radius:50%;
+    border:1.5px solid var(--accent-dim);
+    display:flex; align-items:center; justify-content:center;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    color:var(--accent);
+    background:var(--panel-2);
+    transition:border-color .3s, color .3s;
+  }
+  .residue .node:hover{
+    border-color:var(--accent);
+    color:var(--paper);
+    background:var(--accent-dim);
+  }
+  .bond{
+    width:28px; height:1.5px;
+    background:var(--line);
+    flex:0 0 auto;
+  }
+  .residue .label{
+    font-size:10px;
+    color:var(--muted);
+    letter-spacing:0.06em;
+  }
+
+  /* ===== Nav ===== */
+  header{
+    position:sticky; top:0; z-index:50;
+    background:rgba(14,26,26,0.88);
+    backdrop-filter:blur(10px);
+    border-bottom:1px solid var(--line);
+  }
+  nav{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:20px 32px;
+    max-width:1080px;
+    margin:0 auto;
+  }
+  .wordmark{
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:700;
+    font-size:20px;
+    letter-spacing:0.02em;
+    display:flex;
+    align-items:baseline;
+    gap:2px;
+  }
+  .wordmark .dot{color:var(--accent);}
+  .navlinks{
+    display:flex; gap:28px;
+    font-size:14px;
+    color:var(--muted);
+  }
+  .navlinks a{text-decoration:none; transition:color .2s;}
+  .navlinks a:hover{color:var(--accent);}
+  @media (max-width:640px){
+    .navlinks{display:none;}
+  }
+
+  /* ===== Hero ===== */
+  .hero{
+    padding:96px 0 40px;
+  }
+  .eyebrow{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    letter-spacing:0.12em;
+    text-transform:uppercase;
+    color:var(--accent);
+    margin-bottom:20px;
+    display:flex;
+    align-items:center;
+    gap:10px;
+  }
+  .eyebrow::before{
+    content:'';
+    width:6px; height:6px;
+    border-radius:50%;
+    background:var(--accent);
+    box-shadow:0 0 8px var(--accent);
+  }
+  .hero h1{
+    font-size:clamp(2.4rem, 6vw, 4.2rem);
+    line-height:1.04;
+    max-width:820px;
+    color:var(--paper);
+  }
+  .hero h1 em{
+    font-style:normal;
+    color:var(--accent);
+  }
+  .hero p.lede{
+    margin-top:24px;
+    font-size:18px;
+    color:var(--muted);
+    max-width:560px;
+  }
+
+  /* ===== Sections ===== */
+  section{
+    padding:64px 0;
+    border-top:1px solid var(--line);
+  }
+  .section-head{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-end;
+    gap:24px;
+    margin-bottom:40px;
+    flex-wrap:wrap;
+  }
+  .section-tag{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    color:var(--muted);
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+  }
+  h2{
+    font-size:clamp(1.6rem,3.4vw,2.2rem);
+    margin-top:6px;
+  }
+
+  /* About */
+  .about-grid{
+    display:grid;
+    grid-template-columns:1.1fr 0.9fr;
+    gap:56px;
+    align-items:start;
+  }
+  @media (max-width:760px){
+    .about-grid{grid-template-columns:1fr;}
+  }
+  .about-grid p{
+    color:var(--muted);
+    font-size:16px;
+    margin-bottom:16px;
+  }
+  .about-grid p strong{color:var(--paper); font-weight:500;}
+  .stat-card{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:24px;
+  }
+  .stat-card + .stat-card{margin-top:14px;}
+  .stat-card .num{
+    font-family:'Space Grotesk',sans-serif;
+    font-size:28px;
+    color:var(--accent);
+    font-weight:700;
+  }
+  .stat-card .cap{
+    font-size:13px;
+    color:var(--muted);
+    margin-top:4px;
+  }
+
+  /* Categories */
+  .cat-grid{
+    display:grid;
+    grid-template-columns:repeat(3, 1fr);
+    gap:1px;
+    background:var(--line);
+    border:1px solid var(--line);
+  }
+  @media (max-width:760px){
+    .cat-grid{grid-template-columns:1fr;}
+  }
+  .cat{
+    background:var(--panel-2);
+    padding:28px 24px;
+  }
+  .cat .tag{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    color:var(--accent);
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+  }
+  .cat h3{
+    margin-top:10px;
+    font-size:19px;
+    font-weight:500;
+  }
+  .cat p{
+    margin-top:10px;
+    font-size:14px;
+    color:var(--muted);
+  }
+
+  /* FAQ */
+  .faq-item{
+    border-bottom:1px solid var(--line);
+  }
+  .faq-item:first-child{border-top:1px solid var(--line);}
+  .faq-q{
+    width:100%;
+    background:none;
+    border:none;
+    text-align:left;
+    color:var(--paper);
+    font-family:'Space Grotesk',sans-serif;
+    font-size:17px;
+    font-weight:500;
+    padding:22px 4px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    cursor:pointer;
+  }
+  .faq-q .plus{
+    font-family:'IBM Plex Mono',monospace;
+    color:var(--accent);
+    font-size:18px;
+    transition:transform .25s ease;
+    flex:0 0 auto;
+    margin-left:16px;
+  }
+  .faq-item.open .plus{transform:rotate(45deg);}
+  .faq-a{
+    max-height:0;
+    overflow:hidden;
+    transition:max-height .3s ease;
+  }
+  .faq-a p{
+    color:var(--muted);
+    font-size:15px;
+    padding:0 4px 22px;
+    max-width:640px;
+  }
+
+  /* Contact */
+  .contact-grid{
+    display:grid;
+    grid-template-columns:0.9fr 1.1fr;
+    gap:56px;
+  }
+  @media (max-width:760px){
+    .contact-grid{grid-template-columns:1fr;}
+  }
+  .field{
+    margin-bottom:18px;
+  }
+  .field label{
+    display:block;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12px;
+    color:var(--muted);
+    letter-spacing:0.06em;
+    text-transform:uppercase;
+    margin-bottom:8px;
+  }
+  .field input, .field textarea{
+    width:100%;
+    background:var(--panel-2);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:12px 14px;
+    color:var(--paper);
+    font-family:'IBM Plex Sans',sans-serif;
+    font-size:15px;
+    resize:vertical;
+  }
+  .field input:focus, .field textarea:focus{
+    outline:2px solid var(--accent);
+    outline-offset:1px;
+  }
+  .btn{
+    background:var(--accent);
+    color:#0E1A1A;
+    border:none;
+    border-radius:var(--radius);
+    padding:13px 26px;
+    font-family:'Space Grotesk',sans-serif;
+    font-weight:600;
+    font-size:15px;
+    cursor:pointer;
+    transition:background .2s;
+  }
+  .btn:hover{background:#65e8bf;}
+  .btn:focus-visible{outline:2px solid var(--paper); outline-offset:2px;}
+  .form-note{
+    font-size:13px;
+    color:var(--muted);
+    margin-top:14px;
+  }
+  .contact-copy p{color:var(--muted); margin-bottom:14px;}
+  .contact-copy .direct{
+    margin-top:24px;
+    padding-top:24px;
+    border-top:1px solid var(--line);
+  }
+  .contact-copy .direct .label{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12px;
+    color:var(--muted);
+    text-transform:uppercase;
+    letter-spacing:0.06em;
+  }
+  .contact-copy .direct .value{
+    font-size:16px;
+    margin-top:4px;
+  }
+
+  /* Disclaimer */
+  .disclaimer{
+    background:var(--panel-2);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:22px 24px;
+    font-size:13.5px;
+    color:var(--muted);
+    line-height:1.65;
+  }
+  .disclaimer strong{color:var(--paper);}
+
+  footer{
+    padding:40px 0 60px;
+    border-top:1px solid var(--line);
+  }
+  .foot-row{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    flex-wrap:wrap;
+    gap:16px;
+    font-size:13px;
+    color:var(--muted);
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    html{scroll-behavior:auto;}
+    *{transition:none !important;}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <nav>
+    <div class="wordmark">PEPTIX<span class="dot">.</span></div>
+    <div class="navlinks">
+      <a href="#about">About</a>
+      <a href="#learn">Learn</a>
+      <a href="#faq">FAQ</a>
+      <a href="#contact">Contact</a>
+    </div>
+  </nav>
+</header>
+
+<main>
+  <section class="hero wrap" style="border-top:none; padding-top:80px;">
+    <div class="eyebrow">Peptide information hub</div>
+    <h1>Clear information<br>on a <em>complicated</em> topic.</h1>
+    <p class="lede">PEPTIX exists to help you understand what peptides are, how they're classified, and how to ask better questions — before you go looking for answers anywhere else.</p>
+  </section>
+
+  <div class="wrap">
+    <div class="chain-divider mono" aria-hidden="true">
+      <div class="residue"><div class="node">Gly</div><div class="label">01</div></div>
+      <div class="bond"></div>
+      <div class="residue"><div class="node">Pro</div><div class="label">02</div></div>
+      <div class="bond"></div>
+      <div class="residue"><div class="node">Pro</div><div class="label">03</div></div>
+      <div class="bond"></div>
+      <div class="residue"><div class="node">Cys</div><div class="label">04</div></div>
+      <div class="bond"></div>
+      <div class="residue"><div class="node">Lys</div><div class="label">05</div></div>
+      <div class="bond"></div>
+      <div class="residue"><div class="node">Val</div><div class="label">06</div></div>
+      <div class="bond"></div>
+      <div class="residue"><div class="node">Ala</div><div class="label">07</div></div>
+      <div class="bond"></div>
+      <div class="residue"><div class="node">Asp</div><div class="label">08</div></div>
+    </div>
+  </div>
+
+  <section class="wrap" id="about">
+    <div class="section-head">
+      <div>
+        <div class="section-tag">About / mission</div>
+        <h2>Why PEPTIX exists</h2>
+      </div>
+    </div>
+    <div class="about-grid">
+      <div>
+        <p><strong>Peptides are everywhere in research and conversation right now</strong>, but plain-language, non-hype information is hard to find. Most sources are either dense academic papers or sales pages with a financial reason to overstate what's known.</p>
+        <p>PEPTIX is a starting point, not a final word. We explain the vocabulary — what a peptide actually is, how researchers classify them, and where the science is solid versus early-stage — so you're equipped to read further with a clearer head.</p>
+        <p>We are an <strong>educational resource</strong>. Nothing on this site is medical advice, and nothing here should be read as a recommendation to use any compound. Always talk to a licensed healthcare provider about your own health decisions.</p>
+      </div>
+      <div>
+        <div class="stat-card">
+          <div class="num">100+</div>
+          <div class="cap">Peptides currently studied across metabolic, recovery, and longevity research</div>
+        </div>
+        <div class="stat-card">
+          <div class="num">1957</div>
+          <div class="cap">The year insulin — the first therapeutic peptide — was fully sequenced</div>
+        </div>
+        <div class="stat-card">
+          <div class="num">Est.</div>
+          <div class="cap">Built by people who spent months reading primary sources so you don't have to start from zero</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap" id="learn">
+    <div class="section-head">
+      <div>
+        <div class="section-tag">Learn</div>
+        <h2>How researchers group peptides</h2>
+      </div>
+    </div>
+  </section>
+  <div class="cat-grid wrap" style="padding-left:0; padding-right:0; max-width:1080px; margin:0 auto;">
+    <div class="cat">
+      <div class="tag">Structure</div>
+      <h3>Chain length</h3>
+      <p>Peptides are short chains of amino acids — generally under 50 — linked by peptide bonds. Longer chains fold into what we call proteins.</p>
+    </div>
+    <div class="cat">
+      <div class="tag">Origin</div>
+      <h3>Endogenous vs. synthetic</h3>
+      <p>Some peptides occur naturally in the body (like insulin or oxytocin); others are lab-synthesized versions designed to mimic or modify natural signaling.</p>
+    </div>
+    <div class="cat">
+      <div class="tag">Function</div>
+      <h3>Signaling role</h3>
+      <p>Most peptides act as messengers — telling cells to grow, repair, release hormones, or regulate inflammation — rather than providing raw material like a protein.</p>
+    </div>
+    <div class="cat">
+      <div class="tag">Regulatory status</div>
+      <h3>Approved vs. research-use</h3>
+      <p>A small number of peptides are FDA-approved drugs with defined uses. Many others circulating in fitness and wellness spaces are sold labeled "research use only" and have not been evaluated by the FDA for human use.</p>
+    </div>
+    <div class="cat">
+      <div class="tag">Delivery</div>
+      <h3>How they're administered</h3>
+      <p>Because peptides are broken down by digestion, most therapeutic peptides are injected, though oral and nasal formulations exist for a few specific compounds.</p>
+    </div>
+    <div class="cat">
+      <div class="tag">Evidence base</div>
+      <h3>Human vs. animal data</h3>
+      <p>Evidence quality varies widely — some peptides have large human trials behind them; many popular ones have only animal or in-vitro data so far.</p>
+    </div>
+  </div>
+
+  <section class="wrap" id="faq">
+    <div class="section-head">
+      <div>
+        <div class="section-tag">FAQ</div>
+        <h2>Common questions</h2>
+      </div>
+    </div>
+    <div id="faq-list">
+      <div class="faq-item">
+        <button class="faq-q">
+          <span>What exactly is a peptide?</span>
+          <span class="plus">+</span>
+        </button>
+        <div class="faq-a"><p>A short chain of amino acids joined by peptide bonds. Insulin, glucagon, and oxytocin are all naturally occurring peptides your body already produces.</p></div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q">
+          <span>Are peptides the same as steroids?</span>
+          <span class="plus">+</span>
+        </button>
+        <div class="faq-a"><p>No. Anabolic steroids are modified versions of testosterone. Peptides work differently — most act as signaling molecules that prompt the body to do something, rather than directly supplying a hormone analog.</p></div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q">
+          <span>Is it legal to buy peptides?</span>
+          <span class="plus">+</span>
+        </button>
+        <div class="faq-a"><p>It depends on the specific compound, how it's marketed, and your jurisdiction. Some peptides are prescription-only drugs; others are sold as "research chemicals" not intended for human use, which carries its own legal and safety implications. This varies by country and state — check current regulations before purchasing anything.</p></div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q">
+          <span>Does PEPTIX sell peptides?</span>
+          <span class="plus">+</span>
+        </button>
+        <div class="faq-a"><p>No. PEPTIX is an information resource only. We don't sell, distribute, or recommend specific suppliers or products.</p></div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q">
+          <span>Where can I read the actual research?</span>
+          <span class="plus">+</span>
+        </button>
+        <div class="faq-a"><p>PubMed and clinicaltrials.gov are the best starting points for primary sources. We'll be linking curated reading lists by topic as the site grows.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap" id="contact">
+    <div class="section-head">
+      <div>
+        <div class="section-tag">Contact</div>
+        <h2>Get in touch</h2>
+      </div>
+    </div>
+    <div class="contact-grid">
+      <div class="contact-copy">
+        <p>Have a question, a correction, or a topic you'd like covered? Send a message and we'll get back to you.</p>
+        <div class="direct">
+          <div class="label">Email</div>
+          <div class="value">hello@peptix.example</div>
+        </div>
+      </div>
+      <div>
+        <form id="contactForm">
+          <div class="field">
+            <label for="name">Name</label>
+            <input type="text" id="name" name="name" required>
+          </div>
+          <div class="field">
+            <label for="email">Email</label>
+            <input type="email" id="email" name="email" required>
+          </div>
+          <div class="field">
+            <label for="message">Message</label>
+            <textarea id="message" name="message" rows="4" required></textarea>
+          </div>
+          <button type="submit" class="btn">Send message</button>
+          <p class="form-note" id="formNote">This form currently displays a confirmation only — connect it to a service like Formspree or a backend to receive messages.</p>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap">
+    <div class="disclaimer">
+      <strong>Educational content only.</strong> PEPTIX provides general information for educational purposes and is not medical advice, and does not diagnose, treat, or prevent any condition. Nothing on this site is an endorsement to purchase or use any peptide or compound. Regulatory status varies by product and jurisdiction and can change — verify current rules before making any decisions, and consult a licensed healthcare provider about anything related to your own health.
+    </div>
+  </section>
+</main>
+
+<footer class="wrap">
+  <div class="foot-row">
+    <span>© 2026 PEPTIX. Educational resource only.</span>
+    <span class="mono">Not medical advice</span>
+  </div>
+</footer>
+
+<script>
+  document.querySelectorAll('.faq-item').forEach(item => {
+    const btn = item.querySelector('.faq-q');
+    const ans = item.querySelector('.faq-a');
+    btn.addEventListener('click', () => {
+      const isOpen = item.classList.contains('open');
+      document.querySelectorAll('.faq-item.open').forEach(open => {
+        if(open !== item){
+          open.classList.remove('open');
+          open.querySelector('.faq-a').style.maxHeight = null;
+        }
+      });
+      if(isOpen){
+        item.classList.remove('open');
+        ans.style.maxHeight = null;
+      } else {
+        item.classList.add('open');
+        ans.style.maxHeight = ans.scrollHeight + 'px';
+      }
+    });
+  });
+
+  document.getElementById('contactForm').addEventListener('submit', function(e){
+    e.preventDefault();
+    document.getElementById('formNote').textContent = "Thanks — your message would be sent here once this form is connected to a mail service.";
+  });
+</script>
+
+</body>
+</html>
